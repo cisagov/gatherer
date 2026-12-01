@@ -24,14 +24,14 @@ fi
 # here.
 ###
 wget https://raw.githubusercontent.com/cisagov/dotgov-data/main/current-federal.csv \
-  -O $OUTPUT_DIR/current-federal.csv
+  --output-document $OUTPUT_DIR/current-federal.csv
 ###
 # Grab our online list of extra, non-.gov domains that the
 # corresponding stakeholder has requested we scan.  We have verified
 # that the stakeholder controls these domains.
 ###
 wget https://raw.githubusercontent.com/cisagov/scan-target-data/develop/current-federal-non-dotgov.csv \
-  -O $OUTPUT_DIR/current-federal-non-dotgov.csv
+  --output-document $OUTPUT_DIR/current-federal-non-dotgov.csv
 ###
 # Concatenate current-federal.csv with the list of extra, non-.gov
 # domains.
@@ -39,7 +39,7 @@ wget https://raw.githubusercontent.com/cisagov/scan-target-data/develop/current-
 # Note that we drop the first (header) line of the non-.gov file
 # before the concatenation.
 ###
-tail -n +2 $OUTPUT_DIR/current-federal-non-dotgov.csv > /tmp/current-federal-non-dotgov.csv
+tail --lines=+2 $OUTPUT_DIR/current-federal-non-dotgov.csv > /tmp/current-federal-non-dotgov.csv
 cat $OUTPUT_DIR/current-federal.csv \
   /tmp/current-federal-non-dotgov.csv > $OUTPUT_DIR/current-federal_modified.csv
 ###
@@ -47,7 +47,7 @@ cat $OUTPUT_DIR/current-federal.csv \
 # analogous to .gov or .com.  It is only present in current-federal as
 # an accident of the way the registrar treats it.
 ###
-sed -i '/^fed\.us,.*/d' $OUTPUT_DIR/current-federal_modified.csv
+sed --in-place '/^fed\.us,.*/d' $OUTPUT_DIR/current-federal_modified.csv
 ###
 # Remove all domains that belong to US Courts, since they are part of
 # the judicial branch and have asked us to stop scanning them.
@@ -66,7 +66,7 @@ sed -i '/^fed\.us,.*/d' $OUTPUT_DIR/current-federal_modified.csv
 # name" field (the third column) is "United States House of
 # Representatives" in current-federal.
 ###
-awk -F, \
+awk --field-separator=, \
   '!($2 == "Federal - Judicial" || ($2 == "Federal - Legislative" && $3 != "United States House of Representatives"))' \
   $OUTPUT_DIR/current-federal_modified.csv > /tmp/current-federal_filtered.csv
 mv /tmp/current-federal_filtered.csv $OUTPUT_DIR/current-federal_modified.csv
@@ -88,7 +88,7 @@ mv /tmp/current-federal_filtered.csv $OUTPUT_DIR/current-federal_modified.csv
 # TOP_LEVEL_DOMAINS variable.
 ###
 TOP_LEVEL_DOMAINS=$(cut --delimiter=, --fields=1 $OUTPUT_DIR/current-federal_modified.csv \
-  | awk -F"." '{if (NR > 1) print "."$NF;}' \
+  | awk --field-separator="." '{if (NR > 1) print "."$NF;}' \
   | sort --ignore-case --unique \
   | tr "[:upper:]" "[:lower:]" \
   | paste --serial --delimiters=,)
@@ -107,23 +107,23 @@ cp results/gathered.csv gathered.csv
 cp results/gathered.csv $OUTPUT_DIR/gathered.csv
 
 # Remove extra columns
-cut -d"," -f1 gathered.csv > scanme.csv
+cut --delimiter="," --fields=1 gathered.csv > scanme.csv
 
 # Remove characters that might break parsing
-sed -i '/^ *$/d;/@/d;s/ //g;s/\"//g;s/'\''//g' scanme.csv
+sed --in-place '/^ *$/d;/@/d;s/ //g;s/\"//g;s/'\''//g' scanme.csv
 
 # The latest Censys snapshot contains a host name that contains a few
 # carriage return characters in the middle of it.  Let's get rid of
 # those.
-sed -i 's/\r//g' scanme.csv
+sed --in-place 's/\r//g' scanme.csv
 
 # We collect a few host names that contain consecutive dots.  These
 # seem to always be typos, so replace multiple dots in host names with
 # a single dot.
-sed -i 's/\.\+/\./g' scanme.csv
+sed --in-place 's/\.\+/\./g' scanme.csv
 
 # Move the scanme to the output directory
 mv scanme.csv $OUTPUT_DIR/scanme.csv
 
 # Let redis know we're done
-redis-cli -h redis set gathering_complete true
+redis-cli --host redis set gathering_complete true
