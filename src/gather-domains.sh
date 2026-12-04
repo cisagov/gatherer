@@ -66,7 +66,7 @@ sed --in-place '/^fed\.us,.*/d' $OUTPUT_DIR/current-federal_modified.csv
 # name" field (the third column) is "United States House of
 # Representatives" in current-federal.
 ###
-awk --field-separator=, \
+awk -F , \
   '!($2 == "Federal - Judicial" || ($2 == "Federal - Legislative" && $3 != "United States House of Representatives"))' \
   $OUTPUT_DIR/current-federal_modified.csv > /tmp/current-federal_filtered.csv
 mv /tmp/current-federal_filtered.csv $OUTPUT_DIR/current-federal_modified.csv
@@ -88,7 +88,7 @@ mv /tmp/current-federal_filtered.csv $OUTPUT_DIR/current-federal_modified.csv
 # TOP_LEVEL_DOMAINS variable.
 ###
 TOP_LEVEL_DOMAINS=$(cut --delimiter=, --fields=1 $OUTPUT_DIR/current-federal_modified.csv \
-  | awk --field-separator="." '{if (NR > 1) print "."$NF;}' \
+  | awk -F "." '{if (NR > 1) print "."$NF;}' \
   | sort --ignore-case --unique \
   | tr "[:upper:]" "[:lower:]" \
   | paste --serial --delimiters=,)
@@ -126,4 +126,4 @@ sed --in-place 's/\.\+/\./g' scanme.csv
 mv scanme.csv $OUTPUT_DIR/scanme.csv
 
 # Let redis know we're done
-redis-cli --host redis set gathering_complete true
+redis-cli -h redis set gathering_complete true
